@@ -1,0 +1,14 @@
+{
+  "name": "kam-dashboard",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-25",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  }
+<<<<<<< HEAD
+}
+=======
+}
+>>>>>>> 83ef27c2bb1610b9eb04cc262c6de6bf906812ec
