@@ -164,6 +164,10 @@ export default function ProjectDetailPage() {
   const [summary, setSummary] = useState<SummaryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [statusUpdating, setStatusUpdating] = useState(false);
+  const [statusActionError, setStatusActionError] = useState<string | null>(
+    null
+  );
   
   const [highlightedResponseId, setHighlightedResponseId] = useState<string | null>(null);
 
@@ -213,6 +217,26 @@ export default function ProjectDetailPage() {
     setHighlightedResponseId(responseId);
     setTab("data");
   };
+
+  async function changeProjectStatus(status: "deployed" | "draft") {
+    setStatusUpdating(true);
+    setStatusActionError(null);
+    const patch: Partial<Project> =
+      status === "deployed"
+        ? { status, date_deployed: new Date().toISOString() }
+        : { status };
+
+    try {
+      await updateProject(id, patch);
+      setProject((current) => (current ? { ...current, ...patch } : current));
+    } catch (e) {
+      setStatusActionError(
+        e instanceof Error ? e.message : "Failed to update project status."
+      );
+    } finally {
+      setStatusUpdating(false);
+    }
+  }
 
   if (loading)
     return (
@@ -266,7 +290,28 @@ export default function ProjectDetailPage() {
             )}
           </div>
           <div className="flex gap-2">
+            {permission === "owner" && project.status === "draft" && (
+              <button
+                type="button"
+                onClick={() => changeProjectStatus("deployed")}
+                disabled={statusUpdating}
+                className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {statusUpdating ? "Deploying…" : "Deploy"}
+              </button>
+            )}
+            {permission === "owner" && project.status === "deployed" && (
+              <button
+                type="button"
+                onClick={() => changeProjectStatus("draft")}
+                disabled={statusUpdating}
+                className="rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {statusUpdating ? "Updating…" : "Move to draft"}
+              </button>
+            )}
             <button
+              type="button"
               onClick={loadAll}
               className="rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-white hover:bg-white/20"
             >
@@ -303,6 +348,15 @@ export default function ProjectDetailPage() {
           </div>
         </div>
       </div>
+
+      {statusActionError && (
+        <div
+          role="alert"
+          className="border-b border-red-200 bg-red-50 px-6 py-2 text-sm text-red-700"
+        >
+          {statusActionError}
+        </div>
+      )}
 
       {/* ── Tabs ───────────────────────────────────────── */}
       <div className="flex gap-6 border-b border-gray-200 bg-white px-6">
